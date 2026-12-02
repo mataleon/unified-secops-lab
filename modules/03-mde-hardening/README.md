@@ -48,10 +48,18 @@ Tag `win11-ep-01` with `Finance`, trigger an EICAR test file, and show the actio
 | 3.3 | Added IP `203.0.113.66` (Block), domain `malicious-lab-test.example` (Block), and the EICAR SHA256 (Block and remediate), each with an alert | `evidence/lab33-indicator-*.jpg`, `evidence/lab33-ip-connect-test.png` |
 
 | 3.4 | Created **VCBHN-Finance** (rank 1, Tag equals `Finance`, Semi: approval for all folders) and **VCBHN-Servers** (rank 2, OS in Windows Server 2019/2022/2025, Full remediation). The preview matched `vm-win-01`. Tagged the VM `Finance`, so rank 1 should win. The EICAR test is next. | `evidence/lab34-device-groups.jpg` |
+| 3.6 (tuning) | Tuning rule **LAB-Resolve-RunCommand-LogClear-vm-win-01**, built from the real "Attempt to clear event log" alert. Only that alert type, scoped to `vm-win-01`, matching the exact Run Command PowerShell line and the wevtutil/powershell hashes. Action **Resolve**, not Hide. **Skipped** the "add evidence to allow list" prompt. | `evidence/lab36-*.jpg` |
 
 > Adapted: the lab VM runs Windows Server 2022, not Windows 11, so the second group matches on server OS instead of `VCBHN-Workstations`.
 
 **What the hunting query showed (Lab 3.2):** two `AsrPsexecWmiChildProcessAudited` events, one with `WmiPrvSE.exe → cmd.exe` and one with `cmd.exe → conhost.exe`, about one minute after the trigger. Audit mode logs the event and lets the process run. That's how you check a rule against real activity before you switch it to Block.
+
+**Alert tuning decisions (Lab 3.6):**
+- **Tuned from the alert, not a blank rule.** "Tune alert" on the alert auto-filled 5 conditions from its evidence, which is much tighter than anything I'd type by hand.
+- **Resolve, not Hide.** Resolved alerts stay searchable and countable. Hidden alerts vanish from the queue, which is worse for audits.
+- **Allow list skipped.** After saving, Defender offered to allow `powershell.exe` and `wevtutil.exe`. Accepting would stop Defender from blocking those binaries on the scoped devices. Tuning an alert and allowing a file are different decisions.
+- **Detection still happens elsewhere.** The Sentinel NRT rule on Security EventID 1102 (Module 02) still raises an incident if anyone clears the log. The tuning rule only quiets the duplicate Defender alert for my known test.
+- Defender already ships 22 built-in tuning rules ("Set-As-Behavior" for Low/Informational MDE categories). That's one reason the alert queue can look empty while AlertInfo still has rows.
 
 **Note on the IP test (Lab 3.3):** `Test-NetConnection` returned `TcpTestSucceeded=False`, but that alone doesn't prove anything: 203.0.113.0/24 is a documentation-only range that never answers. The proof is an `ExploitGuardNetworkProtectionBlocked` event in `DeviceEvents` that names the indicator. New indicators can take up to an hour to reach the device, so I'll re-run the test after that.
 
