@@ -2,19 +2,33 @@
 
 | Field | Value |
 |---|---|
-| Incident ID | |
-| Severity / classification | |
-| Affected assets | win11-ep-01, attacker.sim |
-| Detection sources | |
+| Incident ID | Pending (no incident created yet; see note) |
+| Severity / classification | True positive, **authorized lab emulation** |
+| Affected assets | `vm-win-01` (Windows Server 2022, Azure, Defender for Servers P2) |
+| Detection sources | Defender Antivirus (EICAR), EDR telemetry (process / named pipe / AV report events) |
+| Emulation | [emulation/attack-chain.ps1](emulation/attack-chain.ps1), pushed via `az vm run-command` at **2026-12-02 01:44:24 UTC** |
 | Analyst | Leon Kiyonga |
 
-## Timeline
+## Timeline (from Advanced hunting, attack window 01:44–01:46 UTC)
 | Time (UTC) | Event | Evidence (table / page) | MITRE |
 |---|---|---|---|
-| | Encoded PowerShell executed | DeviceProcessEvents | T1059.001 |
-| | Discovery commands (whoami, net user, nltest) | Timeline | T1033, T1087, T1482 |
-| | Scheduled task created | DeviceEvents ScheduledTaskCreated | T1053.005 |
-| | Test malware file written | DeviceFileEvents / AV detection | — |
+| 01:44:23 | Azure Run Command extension starts `powershell -ExecutionPolicy Unrestricted -File script8.ps1` (initial execution vector) | DeviceProcessEvents (`RunCommandExtension.exe` → `cmd.exe` → `powershell.exe`) | T1651 Cloud Administration Command |
+| 01:44:24 | `powershell.exe -NoProfile -EncodedCommand dwBoAG8A...` | DeviceProcessEvents | T1059.001, T1027 |
+| 01:44:24 | `whoami.exe`, `HOSTNAME.EXE` | DeviceProcessEvents | T1033, T1082 |
+| 01:44:24 | `net user` → `net1 user`, plus named-pipe opens to `\wkssvc` and `\lsass` | DeviceProcessEvents, DeviceEvents `NamedPipeEvent` | T1087.001 |
+| 01:44:24 | `net localgroup administrators` | DeviceProcessEvents | T1069.001 |
+| 01:44:24 | `nltest /dclist:` (fails, as expected on a workgroup host) | DeviceProcessEvents | T1482 |
+| 01:44:24 | `ipconfig /all` | DeviceProcessEvents | T1016 |
+| 01:44:25 | `schtasks /create /tn VCBHN-Lab-Updater ...` **ran but no task was registered** (no `ScheduledTaskCreated` event, `Get-ScheduledTask` empty) | DeviceProcessEvents | T1053.005 (attempted) |
+| 01:44:25 | EICAR written to `C:\Windows\TEMP\eicar-lab.txt` → **detected and quarantined** (`Virus:DOS/EICAR_Test_File`, `WasRemediated: true`, `Action: 2`) | DeviceEvents `AntivirusDetection`, `OtherAlertRelatedActivity` | — (test malware) |
+| 01:44:25–26 | Defender AV re-scans the discovery binaries (`AntivirusReport` on net.exe, whoami.exe, schtasks.exe, powershell.exe) | DeviceEvents `AntivirusReport` | — |
+
+Query used: [queries/attack-window.kql](queries/attack-window.kql). Screenshot: `evidence/lab41-hunting-attack-window.jpg`.
+
+### Analyst notes
+- **Parent chain is the key pivot.** Every step descends from `RunCommandExtension.exe`. In a real case, the next question is *who* called Run Command: Azure Activity log `Microsoft.Compute/virtualMachines/runCommand/action` (Module 01 ingests it into `AzureActivity`).
+- **No incident yet.** As of 01:58 UTC only the EICAR AV alert exists (Informational, so built-in tuning treats it as a behavior). Benign discovery commands alone don't trip a Medium+ EDR alert on a single host. Re-check in the morning before filling in the incident ID.
+- **Scheduled task mystery.** `schtasks.exe` ran twice (01:44:25 and a manual retry at 01:45:55) with no error captured, yet no task exists. To investigate: Live Response `scheduledtasks`, or the investigation package `ScheduledTasks.csv`, in Lab 4.2.
 
 ## Investigation package findings
 | Folder | What I checked | Finding |
@@ -28,6 +42,7 @@
 ## Response actions
 | Action | Time | Result |
 |---|---|---|
+| Antivirus (automatic) | 01:44:25 | EICAR quarantined |
 
 ## Root cause and recommendations
-- 
+- Initial access in this emulation is a privileged Azure control-plane action (Run Command). Recommendation: alert on `runCommand/action` by anyone other than the automation identity; limit `Virtual Machine Contributor` to just-in-time access through PIM (SC-300 lab).

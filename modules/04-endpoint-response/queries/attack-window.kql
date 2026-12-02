@@ -1,0 +1,13 @@
+// Lab 4.1: everything on the device during the emulation window (adjust s/e)
+let s = datetime(2026-12-02T01:44:00Z);
+let e = datetime(2026-12-02T01:46:00Z);
+union
+  (DeviceProcessEvents | where Timestamp between (s .. e) | where FileName !in~ ("conhost.exe")
+     | project Timestamp, Src="Process", What=FileName, Detail=ProcessCommandLine),
+  (DeviceEvents | where Timestamp between (s .. e)
+     | where ActionType !in ("PowerShellCommand","ClrUnbackedModuleLoaded","DpapiAccessed")
+     | project Timestamp, Src="Event", What=ActionType, Detail=strcat(FileName, " ", tostring(AdditionalFields))),
+  (DeviceFileEvents | where Timestamp between (s .. e) | where FileName has "eicar"
+     | project Timestamp, Src="File", What=ActionType, Detail=FolderPath),
+  (AlertInfo | where Timestamp > s | project Timestamp, Src="Alert", What=Title, Detail=Severity)
+| order by Timestamp asc
