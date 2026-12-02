@@ -44,8 +44,39 @@ Attack disruption needs real high-confidence multi-stage attacks, so it may not 
 - How you would **release** a contained device/user
 - The hunting query `DisruptionAndResponseEvents | where Timestamp > ago(30d)` and what it would show
 
+## Results (Dec 1, 2026, lab VM `vm-win-01`, Windows Server 2022)
+
+| Lab | What happened | Evidence |
+|---|---|---|
+| Emulation | [emulation/attack-chain.ps1](emulation/attack-chain.ps1) pushed with `az vm run-command` at 01:44:24 UTC. Persistence re-created with [emulation/register-schtask.ps1](emulation/register-schtask.ps1) because `schtasks /tr` quoting failed through Run Command. | `evidence/lab42-schtask-registered.png` |
+| 4.1 Investigate | Full timeline and MITRE mapping built from Advanced hunting ([queries/attack-window.kql](queries/attack-window.kql)) → [investigation-report.md](investigation-report.md) | `evidence/lab41-hunting-attack-window.jpg` |
+| 4.2 Live response | `connect` → `scheduledtasks` → `remediate scheduledtask VCBHN-Lab-Updater` → **Quarantined / Cleared**. All three commands are audited in Action center → History. | `evidence/lab42-live-response-*.jpg`, `evidence/lab42-action-center-history.jpg` |
+| 4.2 Investigation package | Requested (pending at time of writing) | — |
+| 4.2 File actions | File page shows the existing **Block and remediate** indicator (Lab 3.3). **Stop and Quarantine** is refused: it only works on files seen on Windows 10/11 *client* devices, not Windows Server. | `evidence/lab42-eicar-file-page.jpg`, `evidence/lab42-stop-quarantine-client-only.jpg` |
+| 4.3 Incident case | Case 6: assigned to me, status Open, 4 tasks (Contain / Remediate ×2 / Prevent) with due dates, triage comment | `evidence/lab43-case6-*.jpg` |
+| 4.3 Generic case | Case 7 "Q4 hunt - scheduled task persistence" (tag `threat-hunt`) **linked to incident 6** | `evidence/lab43-generic-case7-linked.jpg` |
+| 4.3 Audit trail | `SecurityCaseEvent` ([queries/case-audit-trail.kql](queries/case-audit-trail.kql)) returned 14 events, below | — |
+
+**SecurityCaseEvent audit trail (UTC−8):**
+
+| Time | Case | Entity | Operation | What changed | By |
+|---|---|---|---|---|---|
+| 5:15 PM | 6 | Case | Create | Incident case from "'EICAR_Test_File' malware was prevented", Informational | IncidentCreation (system) |
+| 5:15 / 5:46 PM | 6 | Case | Update | priorityScore → 1 → 2 | CaseManagement (system) |
+| 5:46 PM | 6 | Case | Update | systemTags → `Security Testing` (auto) | CaseManagement (system) |
+| 6:05 PM | 6 | Case | Update | assignedTo → me; status New → Open | me |
+| 6:06–6:08 PM | 6 | CaseTask | Create ×4 | contain / remediate / remediate / prevent, with due dates | me |
+| 6:08 PM | 6 | CaseComment | Create | Triage comment | me |
+| 6:09 PM | 7 | Case | Create | Generic case "Q4 hunt …", tag `threat-hunt` | me |
+| 6:09 PM | 7 | CaseRelation | Link | linkedEntity → Incident 6 | me |
+
+**Lessons:**
+- The default **Priority score 15–100** filter in Cases hides Informational incidents (score 1–2). Reset filters before saying "no incident".
+- `SecurityCaseEvent` uses `TimeGenerated`/`EventTime`, not `Timestamp`.
+- The Live Response console is a terminal that reads real keystrokes: pasted text doesn't register, so type the commands.
+
 ## Done when
-- [ ] Investigation report complete with timeline and MITRE mapping
+- [x] Investigation report complete with timeline and MITRE mapping
 - [ ] Isolation, investigation package, live response and file actions done (screenshots)
-- [ ] Incident case with tasks + generic case
+- [x] Incident case with tasks + generic case
 - [ ] Attack disruption section documented

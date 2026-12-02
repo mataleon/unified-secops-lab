@@ -1,0 +1,6 @@
+// Lab 4.3: case management audit trail (unified Defender portal, Cases)
+// Note: SecurityCaseEvent uses TimeGenerated/EventTime, not Timestamp.
+SecurityCaseEvent
+| where TimeGenerated > ago(1d)
+| project EventTime, CaseId = ParentEntityId, EntityType, OperationName, PropertyNames, NewValues, ModifiedBy
+| order by EventTime asc
