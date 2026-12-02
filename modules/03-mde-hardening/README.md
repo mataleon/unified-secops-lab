@@ -44,6 +44,7 @@ Tag `win11-ep-01` with `Finance`, trigger an EICAR test file, and show the actio
 |---|---|---|
 | 3.1 | 7 advanced features turned on, each with a reason | [advanced-features.md](advanced-features.md), `evidence/lab31-advanced-features-saved.jpg` |
 | 3.2 | 9 ASR rules set to **Audit** with `set-asr-audit.ps1` (pushed by `az vm run-command`). Network protection set to block (`EnableNetworkProtection=1`; on Server this also needs `AllowNetworkProtectionOnWinServer`). Triggered by creating 3 processes through WMI `Win32_Process.Create`. | `evidence/lab32-asr-wmi-trigger.png`, `evidence/lab32-asr-audit-events-hunting.jpg` |
+| 3.2b | Moved the 3 standard-protection rules (LSASS, vulnerable signed drivers, WMI event persistence) to **Block** with [asr/set-asr-standard-block.ps1](asr/set-asr-standard-block.ps1); the other 6 stay in Audit | `evidence/lab32-asr-standard-rules-block.png` |
 | 3.3 | Added IP `203.0.113.66` (Block), domain `malicious-lab-test.example` (Block), and the EICAR SHA256 (Block and remediate), each with an alert | `evidence/lab33-indicator-*.jpg`, `evidence/lab33-ip-connect-test.png` |
 
 **What the hunting query showed (Lab 3.2):** two `AsrPsexecWmiChildProcessAudited` events, one with `WmiPrvSE.exe → cmd.exe` and one with `cmd.exe → conhost.exe`, about one minute after the trigger. Audit mode logs the event and lets the process run. That's how you check a rule against real activity before you switch it to Block.
@@ -52,7 +53,7 @@ Tag `win11-ep-01` with `Finance`, trigger an EICAR test file, and show the actio
 
 ## Done when
 - [x] Advanced features documented
-- [ ] ASR audit events found ✅, 3 rules moved to Block
+- [x] ASR audit events found, 3 rules moved to Block
 - [ ] IP/URL/file indicators proven to block (created ✅, block events pending)
 - [ ] Two device groups showing different remediation behavior
 - [ ] Custom data collection events in `DeviceCustom*` tables
