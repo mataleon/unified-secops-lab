@@ -70,6 +70,19 @@ Tag `win11-ep-01` with `Finance`, trigger an EICAR test file, and show the actio
 
 **Lesson from the EICAR test (Lab 3.4):** device-group automation levels control **automated investigation and response (AIR)** remediation, not antivirus real-time protection. AV quarantines EICAR whatever the group's level, and an Informational AV alert doesn't start an investigation, so Action center → Pending stays empty. To show the Semi vs Full difference you need an investigation: start one by hand from the device page ("Initiate Automated Investigation") or trigger a Medium+ EDR alert. That's the next step.
 
+**Open issue: network protection not blocking (Lab 3.3), troubleshooting so far:**
+
+| Check | Result |
+|---|---|
+| `example.com` indicator (Block) after ~43 min | HTTP 200, not blocked. Microsoft documents **up to 2 h** latency for IP/URL indicators. |
+| Microsoft's own NP test site `smartscreentestratings2.net` (should block with no indicator) | Reached, not blocked |
+| `EnableNetworkProtection` / `AllowNetworkProtectionOnWinServer` | 1 (block) / True |
+| Behavior monitoring, cloud protection (MAPS), AV mode | True / 2 / Normal (active) |
+| Network Inspection Service (`WdNisSvc`), `NISEnabled` | Running / True, engine 1.1.26100.4 |
+| Execution context of every test | `NT AUTHORITY\SYSTEM` (Azure Run Command) |
+
+Every documented prerequisite checks out, but even Microsoft's test site isn't blocked. The variable I haven't eliminated is that all tests ran as **SYSTEM through Run Command**, not as a signed-in user. Next test: JIT RDP as `labadmin` and browse to the MS test site and `example.com` in a non-Edge context (PowerShell as the user), then check `DeviceEvents | where ActionType has "NetworkProtection"`. Evidence: `evidence/lab33-example-com-after-40min.png`, `evidence/lab33-np-prereqs-and-ms-testsite.png`, `evidence/lab33-nis-service-system-context.png`.
+
 **Note on the domain test (Lab 3.3):** `malicious-lab-test.example` never resolves in DNS, so the connection fails before network protection ever sees it. Proving a URL/domain block needs a domain that actually resolves.
 
 **Note on the IP test (Lab 3.3):** `Test-NetConnection` returned `TcpTestSucceeded=False`, but that alone doesn't prove anything: 203.0.113.0/24 is a documentation-only range that never answers. The proof is an `ExploitGuardNetworkProtectionBlocked` event in `DeviceEvents` that names the indicator. New indicators can take up to an hour to reach the device, so I'll re-run the test after that.
