@@ -19,7 +19,8 @@
 | 01:44:24 | `net localgroup administrators` | DeviceProcessEvents | T1069.001 |
 | 01:44:24 | `nltest /dclist:` (fails, as expected on a workgroup host) | DeviceProcessEvents | T1482 |
 | 01:44:24 | `ipconfig /all` | DeviceProcessEvents | T1016 |
-| 01:44:25 | `schtasks /create /tn VCBHN-Lab-Updater ...` **ran but no task was registered** (no `ScheduledTaskCreated` event, `Get-ScheduledTask` empty) | DeviceProcessEvents | T1053.005 (attempted) |
+| 01:44:25 | `schtasks /create /tn VCBHN-Lab-Updater ...` ran but **no task was registered** (argument quoting under Run Command, not a Defender block; see notes) | DeviceProcessEvents | T1053.005 (attempted) |
+| ~02:02 | Persistence re-created with `Register-ScheduledTask` ([emulation/register-schtask.ps1](emulation/register-schtask.ps1)), state **Ready** | Run Command output | T1053.005 |
 | 01:44:25 | EICAR written to `C:\Windows\TEMP\eicar-lab.txt` → **detected and quarantined** (`Virus:DOS/EICAR_Test_File`, `WasRemediated: true`, `Action: 2`) | DeviceEvents `AntivirusDetection`, `OtherAlertRelatedActivity` | — (test malware) |
 | 01:44:25–26 | Defender AV re-scans the discovery binaries (`AntivirusReport` on net.exe, whoami.exe, schtasks.exe, powershell.exe) | DeviceEvents `AntivirusReport` | — |
 
@@ -28,7 +29,7 @@ Query used: [queries/attack-window.kql](queries/attack-window.kql). Screenshot: 
 ### Analyst notes
 - **Parent chain is the key pivot.** Every step descends from `RunCommandExtension.exe`. In a real case, the next question is *who* called Run Command: Azure Activity log `Microsoft.Compute/virtualMachines/runCommand/action` (Module 01 ingests it into `AzureActivity`).
 - **No incident yet.** As of 01:58 UTC only the EICAR AV alert exists (Informational, so built-in tuning treats it as a behavior). Benign discovery commands alone don't trip a Medium+ EDR alert on a single host. Re-check in the morning before filling in the incident ID.
-- **Scheduled task mystery.** `schtasks.exe` ran twice (01:44:25 and a manual retry at 01:45:55) with no error captured, yet no task exists. To investigate: Live Response `scheduledtasks`, or the investigation package `ScheduledTasks.csv`, in Lab 4.2.
+- **Scheduled task: emulation bug, not a Defender block.** `schtasks.exe` ran twice with no task created. Re-running it with stderr captured showed `ERROR: Invalid argument/option`: the quoted `/tr` value doesn't survive being passed from PowerShell through Run Command. Telemetry still recorded the *attempt* in DeviceProcessEvents, which is what a detection on `schtasks /create` keys on. I re-created the task with `Register-ScheduledTask` and then removed it with Live Response.
 
 ## Investigation package findings
 | Folder | What I checked | Finding |
@@ -43,6 +44,8 @@ Query used: [queries/attack-window.kql](queries/attack-window.kql). Screenshot: 
 | Action | Time | Result |
 |---|---|---|
 | Antivirus (automatic) | 01:44:25 | EICAR quarantined |
+| Live Response `connect` + `scheduledtasks` | ~02:00 | Session established; full task inventory listed (`evidence/lab42-live-response-scheduledtasks.jpg`) |
+| Live Response `remediate scheduledtask VCBHN-Lab-Updater` | ~02:03 | `remediation_status: Quarantined`, `remediation_state: Cleared`, no errors (`evidence/lab42-live-response-remediate-schtask.jpg`) |
 
 ## Root cause and recommendations
 - Initial access in this emulation is a privileged Azure control-plane action (Run Command). Recommendation: alert on `runCommand/action` by anyone other than the automation identity; limit `Virtual Machine Contributor` to just-in-time access through PIM (SC-300 lab).
