@@ -47,6 +47,10 @@ Tag `win11-ep-01` with `Finance`, trigger an EICAR test file, and show the actio
 | 3.2b | Moved the 3 standard-protection rules (LSASS, vulnerable signed drivers, WMI event persistence) to **Block** with [asr/set-asr-standard-block.ps1](asr/set-asr-standard-block.ps1); the other 6 stay in Audit | `evidence/lab32-asr-standard-rules-block.png` |
 | 3.3 | Added IP `203.0.113.66` (Block), domain `malicious-lab-test.example` (Block), and the EICAR SHA256 (Block and remediate), each with an alert | `evidence/lab33-indicator-*.jpg`, `evidence/lab33-ip-connect-test.png` |
 
+| 3.4 | Created **VCBHN-Finance** (rank 1, Tag equals `Finance`, Semi: approval for all folders) and **VCBHN-Servers** (rank 2, OS in Windows Server 2019/2022/2025, Full remediation). The preview matched `vm-win-01`. Tagged the VM `Finance`, so rank 1 should win. The EICAR test is next. | `evidence/lab34-device-groups.jpg` |
+
+> Adapted: the lab VM runs Windows Server 2022, not Windows 11, so the second group matches on server OS instead of `VCBHN-Workstations`.
+
 **What the hunting query showed (Lab 3.2):** two `AsrPsexecWmiChildProcessAudited` events, one with `WmiPrvSE.exe → cmd.exe` and one with `cmd.exe → conhost.exe`, about one minute after the trigger. Audit mode logs the event and lets the process run. That's how you check a rule against real activity before you switch it to Block.
 
 **Note on the IP test (Lab 3.3):** `Test-NetConnection` returned `TcpTestSucceeded=False`, but that alone doesn't prove anything: 203.0.113.0/24 is a documentation-only range that never answers. The proof is an `ExploitGuardNetworkProtectionBlocked` event in `DeviceEvents` that names the indicator. New indicators can take up to an hour to reach the device, so I'll re-run the test after that.
