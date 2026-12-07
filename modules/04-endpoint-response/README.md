@@ -52,6 +52,7 @@ Attack disruption needs real high-confidence multi-stage attacks, so it may not 
 | 4.1 Investigate | Full timeline and MITRE mapping built from Advanced hunting ([queries/attack-window.kql](queries/attack-window.kql)) → [investigation-report.md](investigation-report.md) | `evidence/lab41-hunting-attack-window.jpg` |
 | 4.2 Live response | `connect` → `scheduledtasks` → `remediate scheduledtask VCBHN-Lab-Updater` → **Quarantined / Cleared**. All three commands are audited in Action center → History. | `evidence/lab42-live-response-*.jpg`, `evidence/lab42-action-center-history.jpg` |
 | 4.2 Investigation package | Collected 02:03 UTC Dec 2, analysed Dec 7: task absent from ScheduledTasks.csv, and Security.evtx shows **4698 create → 4699 delete**; Prefetch empty (disabled on Server). Full table in the report. | [investigation-report.md](investigation-report.md) |
+| 4.2 Isolation | Dec 7: **selective isolation** (Outlook/Teams/Skype allowed) → device shows *Isolated* → **released** ~2 min later, both with comments, tracked in Action center. Skipped a Run Command test while isolated to avoid hanging Cloud Shell. | `evidence/lab42-isolation-submitted.jpg`, `evidence/lab42-device-isolated.jpg`, `evidence/lab42-device-released.png` |
 | 4.2 File actions | File page shows the existing **Block and remediate** indicator (Lab 3.3). **Stop and Quarantine** is refused: it only works on files seen on Windows 10/11 *client* devices, not Windows Server. | `evidence/lab42-eicar-file-page.jpg`, `evidence/lab42-stop-quarantine-client-only.jpg` |
 | 4.3 Incident case | Case 6: assigned to me, status Open, 4 tasks (Contain / Remediate ×2 / Prevent) with due dates, triage comment | `evidence/lab43-case6-*.jpg` |
 | 4.3 Generic case | Case 7 "Q4 hunt - scheduled task persistence" (tag `threat-hunt`) **linked to incident 6** | `evidence/lab43-generic-case7-linked.jpg` |
@@ -78,6 +79,6 @@ Attack disruption needs real high-confidence multi-stage attacks, so it may not 
 
 ## Done when
 - [x] Investigation report complete with timeline and MITRE mapping
-- [ ] Isolation, investigation package, live response and file actions done (screenshots)
+- [x] Isolation, investigation package, live response and file actions done (screenshots)
 - [x] Incident case with tasks + generic case
 - [x] Attack disruption section documented
