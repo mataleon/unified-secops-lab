@@ -1,0 +1,52 @@
+# Module 07: SC-300 Identity and Access (Entra ID P2 / Governance)
+
+**SC-300 objectives:** Implement and manage user identities · authentication and access management (Conditional Access, Identity Protection) · workload identities / app access · identity governance (PIM, access reviews, entitlement management)
+**Licensing:** these labs use **Entra ID P2** features from the M365 E5 trial (ends **Dec 10, 2026**). Labs are ordered so that P2-only features come first.
+**Tenant:** `edd024.onmicrosoft.com` (lab tenant) · Admin center: https://entra.microsoft.com
+
+> **Safety rules for this module**
+> - Every Conditional Access policy starts in **Report-only**, excludes the break-glass account, and is switched **On** only after reviewing its impact.
+> - Privileged role assignments and passwords are done **by Leon**, never by automation.
+
+## Lab 7.1: Emergency access (break-glass) accounts
+1. Create `bg-admin01@edd024.onmicrosoft.com`: cloud-only, long random password stored offline, **no MFA method tied to a single person's phone** (FIDO2 key or a separately secured method).
+2. Assign **Global Administrator**, as a *permanent active* assignment (break-glass must not depend on PIM activation).
+3. Create group **CA-Exclude-BreakGlass** and add the account. Every CA policy excludes this group.
+4. Sentinel analytics rule: alert on **any** sign-in by the break-glass account (`SigninLogs | where UserPrincipalName startswith "bg-admin"`).
+5. Use it for the Module 03 Lab 3.6 **attack disruption identity exclusion**.
+
+## Lab 7.2: Conditional Access
+| Policy | Target | Conditions | Grant | Mode |
+|---|---|---|---|---|
+| CA001-Admins-RequireMFA | Directory roles (Global/Security/Privileged Role admins) | All apps | Require MFA (authentication strength *Multifactor*; phishing-resistant only once a FIDO2/passkey is registered, to avoid lock-out) | Report-only → On |
+| CA002-Block-LegacyAuth | All users | Client apps: Exchange ActiveSync + other clients | Block | Report-only → On |
+| CA003-SignInRisk-High | All users | Sign-in risk High | Require MFA | Report-only (P2) |
+| CA004-UserRisk-High | All users | User risk High | Require password change (+ MFA) | Report-only (P2) |
+Validate with **What If** and the **sign-in log → Conditional Access / Report-only** tabs.
+
+## Lab 7.3: Privileged Identity Management (PIM)
+1. Convert `soc.engineer`'s permanent **Security Administrator** (left over from Module 02) into an **eligible** assignment, max 4 h activation, justification + MFA required.
+2. Require **approval** for Global Administrator activation (approver = Leon).
+3. Activate as soc.engineer, approve, and check the PIM audit log and the `AuditLogs` table in Sentinel.
+4. PIM for **groups**: eligible membership of `SOC-Tier2`.
+
+## Lab 7.4: Identity Protection
+1. Compare the legacy ID Protection user/sign-in risk policies with risk-based CA (CA003/CA004); Microsoft recommends CA. Check the current retirement status on Microsoft Learn before the exam.
+2. Generate a risk detection (for example a sign-in from an anonymizing browser, or an admin-confirmed compromise on a test user) and walk the **Risky users → Confirm compromised / Dismiss** flow.
+3. Hunt: `AADUserRiskEvents`, `AADRiskyUsers` in Sentinel.
+
+## Lab 7.5: Access reviews and entitlement management
+1. Access review: members of `SOC-Tier2`, reviewer = group owner, auto-apply "remove access if denied".
+2. Access package `SOC-Analyst-Starter`: Sentinel Reader role group + a SharePoint site, approval required, 30-day expiry.
+
+## Lab 7.6: App access
+1. Restrict user consent to verified publishers + low-risk permissions; enable the **admin consent workflow**.
+2. Ties to the Module 02 app-consent detection rule.
+
+## Done when
+- [ ] Break-glass account created, excluded from CA, sign-in alert rule deployed
+- [ ] 4 CA policies created, What-If evidence, 2 switched On
+- [ ] PIM eligible + approval flows proven, audit evidence
+- [ ] Risky user flow walked, risk tables queried
+- [ ] Access review + access package created
+- [ ] Consent settings + admin consent workflow configured
