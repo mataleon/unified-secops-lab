@@ -70,18 +70,16 @@ Tag `win11-ep-01` with `Finance`, trigger an EICAR test file, and show the actio
 
 **Lesson from the EICAR test (Lab 3.4):** device-group automation levels control **automated investigation and response (AIR)** remediation, not antivirus real-time protection. AV quarantines EICAR whatever the group's level, and an Informational AV alert doesn't start an investigation, so Action center → Pending stays empty. To show the Semi vs Full difference you need an investigation: start one by hand from the device page ("Initiate Automated Investigation") or trigger a Medium+ EDR alert. That's the next step.
 
-**Open issue: network protection not blocking (Lab 3.3), troubleshooting so far:**
+**Lab 3.3: network protection block proven (Dec 7).** On Dec 2, tests run as **SYSTEM through Azure Run Command** were not blocked, at 40 min (inside Microsoft's documented ≤2 h indicator latency). Every prerequisite checked out (`EnableNetworkProtection=1`, allowed on Server, behavior monitoring, cloud protection, `WdNisSvc` running). On Dec 7 I signed in over **JIT RDP as `labadmin`** and ran `Invoke-WebRequest https://example.com` in PowerShell:
 
-| Check | Result |
+| Test | Result |
 |---|---|
-| `example.com` indicator (Block) after ~43 min | HTTP 200, not blocked. Microsoft documents **up to 2 h** latency for IP/URL indicators. |
-| Microsoft's own NP test site `smartscreentestratings2.net` (should block with no indicator) | Reached, not blocked |
-| `EnableNetworkProtection` / `AllowNetworkProtectionOnWinServer` | 1 (block) / True |
-| Behavior monitoring, cloud protection (MAPS), AV mode | True / 2 / Normal (active) |
-| Network Inspection Service (`WdNisSvc`), `NISEnabled` | Running / True, engine 1.1.26100.4 |
-| Execution context of every test | `NT AUTHORITY\SYSTEM` (Azure Run Command) |
+| `example.com` (custom Block indicator) | **Blocked**, twice: `Could not create SSL/TLS secure channel`. Network protection resets the connection at the TLS handshake for non-browser processes. |
+| Defender alert | **"Connection to a custom network indicator"** (Informational, 1:24:59 PM PT). Evidence: URL `https://example.com/`, user **labadmin**, process **powershell.exe** |
 
-Every documented prerequisite checks out, but even Microsoft's test site isn't blocked. The variable I haven't eliminated is that all tests ran as **SYSTEM through Run Command**, not as a signed-in user. Next test: JIT RDP as `labadmin` and browse to the MS test site and `example.com` in a non-Edge context (PowerShell as the user), then check `DeviceEvents | where ActionType has "NetworkProtection"`. Evidence: `evidence/lab33-example-com-after-40min.png`, `evidence/lab33-np-prereqs-and-ms-testsite.png`, `evidence/lab33-nis-service-system-context.png`.
+What I can and can't conclude: the block works now. I can't tell whether Dec 2 failed because of the SYSTEM context or just indicator propagation, since both changed between the tests. Side findings in the same window: **"Azure RunScript used to deploy malicious code"** (Medium) fired on my own Run Command (user `system`, `powershell -ExecutionPolicy Unrestricted -File script16.ps1`), so Defender does flag Run Command abuse. A **"Suspicious 'PShellMal' behavior was blocked"** (Low) alert for labadmin/powershell.exe at 1:22 PM is still under review. Cleanup: the `example.com` indicator was **deleted** after the test.
+
+Evidence: `evidence/lab33-user-context-example-com-blocked.png`, `evidence/lab33-example-com-indicator-deleted.jpg`, plus the Dec 2 troubleshooting shots (`lab33-np-prereqs-and-ms-testsite.png`, `lab33-nis-service-system-context.png`).
 
 **Lab 3.5 finding: action type mismatch.** On Dec 7 the VM made 3 outbound RDP attempts (20:52–20:53 UTC) to hosts that don't answer. Standard `DeviceNetworkEvents` recorded all 3 as **`ConnectionFailed`**, while `DeviceCustomNetworkEvents` stayed empty. The custom rule only collects **`ConnectionAttempt`**, so failed connections to dead hosts never match it. Fix: add `ConnectionFailed` (and `ConnectionSuccess`) as separate custom rules, or test against a host that answers. Lesson: check which ActionType the standard table records before scoping a custom collection rule to one. Evidence: `evidence/lab35-rdp-attempts-dec7.png`, `evidence/lab35-default-telemetry-connectionfailed.jpg`.
 
@@ -92,7 +90,7 @@ Every documented prerequisite checks out, but even Microsoft's test site isn't b
 ## Done when
 - [x] Advanced features documented
 - [x] ASR audit events found, 3 rules moved to Block
-- [ ] IP/URL/file indicators proven to block (created ✅, block events pending)
+- [x] IP/URL/file indicators proven to block (URL: alert + user-context block; file: EICAR hash Block and remediate)
 - [ ] Two device groups showing different remediation behavior
 - [ ] Custom data collection events in `DeviceCustom*` tables
 - [ ] Notifications, alert tuning and attack disruption exclusion configured
