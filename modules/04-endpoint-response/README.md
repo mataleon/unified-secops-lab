@@ -55,6 +55,7 @@ Attack disruption needs real high-confidence multi-stage attacks, so it may not 
 | 4.2 File actions | File page shows the existing **Block and remediate** indicator (Lab 3.3). **Stop and Quarantine** is refused: it only works on files seen on Windows 10/11 *client* devices, not Windows Server. | `evidence/lab42-eicar-file-page.jpg`, `evidence/lab42-stop-quarantine-client-only.jpg` |
 | 4.3 Incident case | Case 6: assigned to me, status Open, 4 tasks (Contain / Remediate ×2 / Prevent) with due dates, triage comment | `evidence/lab43-case6-*.jpg` |
 | 4.3 Generic case | Case 7 "Q4 hunt - scheduled task persistence" (tag `threat-hunt`) **linked to incident 6** | `evidence/lab43-generic-case7-linked.jpg` |
+| 4.4 Attack disruption | Documented settings, release procedures and hunting ([attack-disruption.md](attack-disruption.md)). `DisruptionAndResponseEvents` returned 0 rows (expected in a one-VM lab). | `evidence/lab44-*.jpg` |
 | 4.3 Audit trail | `SecurityCaseEvent` ([queries/case-audit-trail.kql](queries/case-audit-trail.kql)) returned 14 events, below | — |
 
 **SecurityCaseEvent audit trail (UTC−8):**
@@ -79,4 +80,4 @@ Attack disruption needs real high-confidence multi-stage attacks, so it may not 
 - [x] Investigation report complete with timeline and MITRE mapping
 - [ ] Isolation, investigation package, live response and file actions done (screenshots)
 - [x] Incident case with tasks + generic case
-- [ ] Attack disruption section documented
+- [x] Attack disruption section documented
