@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Incident ID | Pending (no incident created yet; see note) |
+| Incident ID | Incident / case **6** (EICAR alert; the discovery chain alone raised no Medium+ alert), hunt case **7** linked |
 | Severity / classification | True positive, **authorized lab emulation** |
 | Affected assets | `vm-win-01` (Windows Server 2022, Azure, Defender for Servers P2) |
 | Detection sources | Defender Antivirus (EICAR), EDR telemetry (process / named pipe / AV report events) |
@@ -32,13 +32,18 @@ Query used: [queries/attack-window.kql](queries/attack-window.kql). Screenshot: 
 - **Scheduled task: emulation bug, not a Defender block.** `schtasks.exe` ran twice with no task created. Re-running it with stderr captured showed `ERROR: Invalid argument/option`: the quoted `/tr` value doesn't survive being passed from PowerShell through Run Command. Telemetry still recorded the *attempt* in DeviceProcessEvents, which is what a detection on `schtasks /create` keys on. I re-created the task with `Register-ScheduledTask` and then removed it with Live Response.
 
 ## Investigation package findings
+Collected 2026-12-02 **02:03:31 UTC** (two minutes after the Live Response cleanup), downloaded Dec 7 as `MDE_Investigation_Package.zip` (6.1 MB). The `Forensics Collection Summary.csv` inside lists every command Defender ran on the device to build it (`schtasks /query /v`, `netstat -abno`, `wevtutil epl Security`, `reg query ...Run`, and so on), which makes the package itself auditable.
+
 | Folder | What I checked | Finding |
 |---|---|---|
-| Autoruns | | |
-| Scheduled tasks | | |
-| Processes | | |
-| Network connections | | |
-| Prefetch | | |
+| Scheduled Tasks | `ScheduledTasks.csv` (199 rows) for `VCBHN*` | **Not present.** Confirms the Live Response `remediate scheduledtask` removal (02:01) held. |
+| Security Event Log | `Security.evtx` (events since Nov 25) parsed for task events | **4698 (task created) `\VCBHN-Lab-Updater` at 02:00:15** → **4699 (task deleted) at 02:01:10**: the full persistence lifecycle. **No 4698 at 01:44**, which independently proves the original `schtasks /create` never registered a task. Top IDs: 4688 ×679, 4674 ×284, 4663 ×209, **4673 ×158** (the noisy event Module 01's DCR transform drops before Sentinel). |
+| Autoruns | `Autoruns.txt` for `VCBHN` / unknown Run keys | No lab persistence in Run keys, services or startup. |
+| Processes | `Processes.csv` (108 processes) | Expected security and agent stack only: MsSense, MsMpEng, NisSrv, SenseNDR, MpDefenderCoreService, MonAgentCore (AMA), WindowsAzureGuestAgent. No lingering encoded PowerShell. |
+| Network connections | `ActiveNetConnections.txt` (`netstat -abno`), DNS cache | Established sessions only from the Azure guest agents. Listening ports are standard Server roles: 135/139/445 (SMB/RPC), **3389 (RDP, JIT-gated at the NSG)**, 5985/47001 (WinRM). DNS cache shows only Microsoft telemetry, Defender and Log Analytics endpoints. |
+| Users and groups | `LocalGroups.txt` | Administrators = `labadmin` only (no attacker-added account, T1136 not observed). |
+| Prefetch | `PrefetchFilesList.txt` | **0 files.** Windows Server disables Prefetch by default (`EnablePrefetcher = 0`), so this artifact is useless on servers unless enabled. A good reason to rely on EDR process telemetry instead. |
+| Temp directories | `labadmin_TempDirFiles.txt` | Empty; the EICAR drop went to `C:\Windows\TEMP` (SYSTEM) and was already quarantined. |
 
 ## Response actions
 | Action | Time | Result |
