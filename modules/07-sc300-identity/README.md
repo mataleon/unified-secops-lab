@@ -63,6 +63,16 @@ Evidence: `evidence/lab72-ca-policy-names.jpg`, `evidence/lab72-ca-policy-states
 3. Activate as soc.engineer, approve, and check the PIM audit log and the `AuditLogs` table in Sentinel.
 4. PIM for **groups**: eligible membership of `SOC-Tier2`.
 
+
+**Progress (Dec 8, 2026): in progress**
+
+| Step | Status | Evidence |
+|---|---|---|
+| PIM role settings for **Security Administrator**: activation max 4 h, Azure MFA + justification, **approval required** (approver: lab admin); no permanent eligible (1 year) or permanent active (6 months) assignments; MFA + justification on active assignment | Done | — |
+| soc.engineer: permanent **active** Security Administrator replaced with **eligible** (12/8/2026 to 12/8/2027), done by Leon | Done | `evidence/lab73-soc-engineer-eligible.jpg` |
+| Activation request as soc.engineer, approval by admin, PIM audit trail | **Next** | — |
+| Approval on Global Administrator activation, PIM for Groups (SOC-Tier2) | To do | — |
+
 ## Lab 7.4: Identity Protection
 1. Compare the legacy ID Protection user/sign-in risk policies with risk-based CA (CA003/CA004); Microsoft recommends CA. Check the current retirement status on Microsoft Learn before the exam.
 2. Generate a risk detection (for example a sign-in from an anonymizing browser, or an admin-confirmed compromise on a test user) and walk the **Risky users → Confirm compromised / Dismiss** flow.
