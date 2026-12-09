@@ -38,6 +38,25 @@ Notes:
 | CA004-UserRisk-High | All users | User risk High | Require password change (+ MFA) | Report-only (P2) |
 Validate with **What If** and the **sign-in log → Conditional Access / Report-only** tabs.
 
+
+**Result (Dec 8, 2026)**
+
+| Policy | Built from | Target | Grant | State |
+|---|---|---|---|---|
+| CA001 - Admins - Require MFA | Template "Require MFA for selected admins" (16 admin roles, same set as security defaults) | 16 directory roles | Require MFA | **On** |
+| CA002 - All users - Block legacy authentication | Template "Block legacy authentication" | All users | Block (Exchange ActiveSync + other clients) | **On** |
+| CA003 - All users - Risky sign-in - Require MFA | Template "Require MFA for risky sign-ins" | All users | MFA, sign-in frequency every time; sign-in risk **medium + high** | Report-only |
+| CA004 - All users - High user risk - Risk remediation | Template "Require risk remediation for high-risk users" | All users | Risk remediation (secure password change / session revocation) | Report-only |
+
+Every policy excludes **CA-Exclude-BreakGlass** only. The templates exclude the signed-in admin ("Current user") by default; that exclusion was removed from all four, so the admin account is covered like everyone else and the break-glass account is the only way around CA.
+
+Evidence: `evidence/lab72-ca-policy-names.jpg`, `evidence/lab72-ca-policy-states.jpg`
+
+**How it went (and what changed from the plan)**
+- **Security defaults had to go first.** Entra will not enable a CA policy while security defaults are on, and turning them off removes tenant-wide MFA. To keep the unprotected window to minutes, the two baseline policies (admin MFA, legacy auth block) were created directly **On**, right after security defaults were disabled. The risk-based policies stay Report-only, as planned.
+- **Deploy-as-code was blocked by consent, on purpose.** `az rest` against Graph failed (the Azure CLI token has no `Policy.ReadWrite.ConditionalAccess`), and `Connect-MgGraph` needed tenant-wide admin consent for Microsoft Graph Command Line Tools. Rather than grant a broad delegated permission to a first-party tool for one lab, the policies were built in the portal from Microsoft's templates. The JSON in [`conditional-access/`](conditional-access/) is the as-designed version (it uses MFA *authentication strength* for admins and **high**-only risk), kept for a future pipeline with a dedicated app registration.
+- **Template drift to note:** CA003 triggers on medium *and* high sign-in risk (the plan said high only); CA001 uses the "Require MFA" grant rather than an authentication strength.
+
 ## Lab 7.3: Privileged Identity Management (PIM)
 1. Convert `soc.engineer`'s permanent **Security Administrator** (left over from Module 02) into an **eligible** assignment, max 4 h activation, justification + MFA required.
 2. Require **approval** for Global Administrator activation (approver = Leon).
