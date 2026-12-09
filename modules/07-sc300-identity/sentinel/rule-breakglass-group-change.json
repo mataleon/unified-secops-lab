@@ -1,0 +1,46 @@
+{
+  "kind": "Scheduled",
+  "properties": {
+    "displayName": "SC300-7.1 CA-Exclude-BreakGlass membership changed",
+    "description": "Someone added or removed a member of the Conditional Access break-glass exclusion group. Adding an account here silently exempts it from every CA policy.",
+    "severity": "High",
+    "enabled": true,
+    "query": "AuditLogs\n| where OperationName in (\"Add member to group\", \"Remove member from group\")\n| where tostring(TargetResources) has \"CA-Exclude-BreakGlass\"\n| extend Actor = coalesce(tostring(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.app.displayName))\n| extend Member = tostring(TargetResources[0].userPrincipalName)\n| project TimeGenerated, OperationName, Actor, Member, Result, CorrelationId",
+    "queryFrequency": "PT10M",
+    "queryPeriod": "PT10M",
+    "triggerOperator": "GreaterThan",
+    "triggerThreshold": 0,
+    "suppressionDuration": "PT1H",
+    "suppressionEnabled": false,
+    "tactics": [
+      "Persistence",
+      "DefenseEvasion"
+    ],
+    "techniques": [
+      "T1098"
+    ],
+    "entityMappings": [
+      {
+        "entityType": "Account",
+        "fieldMappings": [
+          {
+            "identifier": "FullName",
+            "columnName": "Actor"
+          }
+        ]
+      }
+    ],
+    "incidentConfiguration": {
+      "createIncident": true,
+      "groupingConfiguration": {
+        "enabled": false,
+        "reopenClosedIncident": false,
+        "lookbackDuration": "PT5H",
+        "matchingMethod": "AllEntities"
+      }
+    },
+    "eventGroupingSettings": {
+      "aggregationKind": "AlertPerResult"
+    }
+  }
+}

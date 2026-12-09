@@ -1,0 +1,55 @@
+{
+  "kind": "Scheduled",
+  "properties": {
+    "displayName": "SC300-7.1 Break-glass account sign-in (bg-admin*)",
+    "description": "Any interactive or non-interactive sign-in attempt (success or failure) by an emergency access account. Break-glass accounts should only be used in a declared emergency; every use must be investigated.",
+    "severity": "High",
+    "enabled": true,
+    "query": "union isfuzzy=true SigninLogs, AADNonInteractiveUserSignInLogs\n| where UserPrincipalName startswith \"bg-admin\"\n| extend Outcome = iff(ResultType == \"0\", \"Success\", strcat(\"Failure \", ResultType))\n| project TimeGenerated, UserPrincipalName, Outcome, ResultDescription, IPAddress, Location, AppDisplayName, ClientAppUsed, UserAgent, ConditionalAccessStatus",
+    "queryFrequency": "PT10M",
+    "queryPeriod": "PT10M",
+    "triggerOperator": "GreaterThan",
+    "triggerThreshold": 0,
+    "suppressionDuration": "PT1H",
+    "suppressionEnabled": false,
+    "tactics": [
+      "InitialAccess",
+      "PrivilegeEscalation"
+    ],
+    "techniques": [
+      "T1078"
+    ],
+    "entityMappings": [
+      {
+        "entityType": "Account",
+        "fieldMappings": [
+          {
+            "identifier": "FullName",
+            "columnName": "UserPrincipalName"
+          }
+        ]
+      },
+      {
+        "entityType": "IP",
+        "fieldMappings": [
+          {
+            "identifier": "Address",
+            "columnName": "IPAddress"
+          }
+        ]
+      }
+    ],
+    "incidentConfiguration": {
+      "createIncident": true,
+      "groupingConfiguration": {
+        "enabled": false,
+        "reopenClosedIncident": false,
+        "lookbackDuration": "PT5H",
+        "matchingMethod": "AllEntities"
+      }
+    },
+    "eventGroupingSettings": {
+      "aggregationKind": "AlertPerResult"
+    }
+  }
+}

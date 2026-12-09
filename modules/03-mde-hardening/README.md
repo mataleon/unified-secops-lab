@@ -93,4 +93,4 @@ Evidence: `evidence/lab33-user-context-example-com-blocked.png`, `evidence/lab33
 - [x] IP/URL/file indicators proven to block (URL: alert + user-context block; file: EICAR hash Block and remediate)
 - [ ] Two device groups showing different remediation behavior
 - [ ] Custom data collection events in `DeviceCustom*` tables
-- [ ] Notifications, alert tuning and attack disruption exclusion configured
+- [x] Notifications, alert tuning and attack disruption exclusion configured (exclusion: break-glass account, see [Module 07 Lab 7.1](../07-sc300-identity/README.md#lab-71-emergency-access-break-glass-accounts))

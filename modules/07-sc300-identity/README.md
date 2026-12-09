@@ -15,6 +15,20 @@
 4. Sentinel analytics rule: alert on **any** sign-in by the break-glass account (`SigninLogs | where UserPrincipalName startswith "bg-admin"`).
 5. Use it for the Module 03 Lab 3.6 **attack disruption identity exclusion**.
 
+**Result (Dec 8, 2026): complete**
+
+| Step | What was done | Evidence |
+|---|---|---|
+| Account | `bg-admin01` (Break Glass 01), cloud-only. Leon set the password himself and stores it offline. | — |
+| Role | Global Administrator, **active + permanent** (assigned by Leon) | `evidence/lab71-bg-admin01-global-admin-active.jpg` |
+| Exclusion group | Security group **CA-Exclude-BreakGlass** created; `bg-admin01` is the only member | `evidence/lab71-bg-admin01-group-membership.jpg` |
+| Detection | Two Sentinel scheduled rules (High, every 10 min, one incident per result), deployed as code via `az rest`: **Break-glass account sign-in** (`SigninLogs` + `AADNonInteractiveUserSignInLogs`, success *or* failure, T1078) and **CA-Exclude-BreakGlass membership changed** (`AuditLogs` add/remove member, T1098). Adding an account to this group silently exempts it from every CA policy, so it gets its own alert. | [`sentinel/`](sentinel/), `evidence/lab71-sentinel-rules-deployed.jpg` |
+| Attack disruption | `Break Glass 01` added under XDR Settings → Automated response → **Identities** so automatic attack disruption can never disable the emergency account | `evidence/lab71-attack-disruption-user-exclusion.jpg` |
+
+Notes:
+- Entra sign-in and audit logs were already streaming to `law-secops-lab` through diagnostic setting `sentinel-entra-id`, so no connector work was needed.
+- The XDR user-exclusion picker did not find the account by UPN minutes after creation, but did find it by display name.
+
 ## Lab 7.2: Conditional Access
 | Policy | Target | Conditions | Grant | Mode |
 |---|---|---|---|---|
@@ -44,7 +58,7 @@ Validate with **What If** and the **sign-in log → Conditional Access / Report-
 2. Ties to the Module 02 app-consent detection rule.
 
 ## Done when
-- [ ] Break-glass account created, excluded from CA, sign-in alert rule deployed
+- [x] Break-glass account created, excluded from CA, sign-in alert rule deployed
 - [ ] 4 CA policies created, What-If evidence, 2 switched On
 - [ ] PIM eligible + approval flows proven, audit evidence
 - [ ] Risky user flow walked, risk tables queried
