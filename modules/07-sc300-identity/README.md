@@ -119,6 +119,8 @@ JIT timeline, Dec 9 (PIM resource audit):
 | Group **SOC-Tier1-Analysts** | Security group; membership granted only through the access package | — |
 | Access package **SOC-Analyst-Starter** (General catalog) | Resource: SOC-Tier1-Analysts (Member). Who: all member users (no guests), self-request with justification. Approval: 1 stage, lab admin, approver justification, 14-day decision. Lifecycle: **expires after 30 days**, no custom timeline, extensions need approval | `evidence/lab75-access-package-created.jpg` |
 
+**End-to-end test (Dec 9):** soc.reader requested SOC-Analyst-Starter in My Access (through Tor) with a justification. The request showed *Pending approval*, 1 reviewer. The lab admin approved it in **My Access → Approvals**, not in PIM's Approve requests, which only lists role activations. Status **Delivered** at 7:39:52 PM, so soc.reader is now in SOC-Tier1-Analysts. The assignment **ends 1/8/2027, 7:39:52 PM** (30 days). Evidence: `evidence/lab75-access-package-delivered.jpg`
+
 Design notes:
 - **Why the break-glass group gets reviewed, but not automatically.** The "No sign-in within 30 days" decision helper will always recommend **Deny** for an emergency account, because it is *supposed* to be idle. With auto-apply on, a quarterly review would quietly remove the account from the CA exclusion group, and nobody would notice until an emergency. So the review runs, but a human applies the results.
 - Access packages replace standing group membership with requested, approved, expiring access: the same JIT idea as PIM (Lab 7.3), applied to non-role access.
