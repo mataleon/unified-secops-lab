@@ -101,9 +101,27 @@ JIT timeline, Dec 9 (PIM resource audit):
 2. Generate a risk detection (for example a sign-in from an anonymizing browser, or an admin-confirmed compromise on a test user) and walk the **Risky users → Confirm compromised / Dismiss** flow.
 3. Hunt: `AADUserRiskEvents`, `AADRiskyUsers` in Sentinel.
 
+**Progress (Dec 9, 2026)**
+- Risk logs confirmed flowing to Sentinel (`RiskyUsers`, `UserRiskEvents` enabled in diagnostic setting `sentinel-entra-id`).
+- Attempt 1 (phone browser "VPN"): sign-ins came from the home ISP and T-Mobile IPs. Not anonymous, no detection. CA003/CA004 evaluated as `reportOnlyNotApplied`.
+- Attempt 2 (Tor Browser, ~7:10 PM): soc.reader signed in to My Apps through a Tor circuit with exit node 45.9.168.93 (Hungary). Waiting for the sign-in and the *Anonymous IP address* detection to reach the logs.
+- Queries: [`queries/identity-protection.kql`](queries/identity-protection.kql)
+
 ## Lab 7.5: Access reviews and entitlement management
 1. Access review: members of `SOC-Tier2`, reviewer = group owner, auto-apply "remove access if denied".
 2. Access package `SOC-Analyst-Starter`: Sentinel Reader role group + a SharePoint site, approval required, 30-day expiry.
+
+**Result (Dec 9, 2026): access review + access package created**
+
+| Item | Configuration | Evidence |
+|---|---|---|
+| Access review **AR-Quarterly-CA-Exclude-BreakGlass** | Group CA-Exclude-BreakGlass, all members, reviewer: lab admin, quarterly, 3-day window. **Auto-apply off, "If reviewers don't respond: No change"** | `evidence/lab75-access-review-created.jpg` |
+| Group **SOC-Tier1-Analysts** | Security group; membership granted only through the access package | — |
+| Access package **SOC-Analyst-Starter** (General catalog) | Resource: SOC-Tier1-Analysts (Member). Who: all member users (no guests), self-request with justification. Approval: 1 stage, lab admin, approver justification, 14-day decision. Lifecycle: **expires after 30 days**, no custom timeline, extensions need approval | `evidence/lab75-access-package-created.jpg` |
+
+Design notes:
+- **Why the break-glass group gets reviewed, but not automatically.** The "No sign-in within 30 days" decision helper will always recommend **Deny** for an emergency account, because it is *supposed* to be idle. With auto-apply on, a quarterly review would quietly remove the account from the CA exclusion group, and nobody would notice until an emergency. So the review runs, but a human applies the results.
+- Access packages replace standing group membership with requested, approved, expiring access: the same JIT idea as PIM (Lab 7.3), applied to non-role access.
 
 ## Lab 7.6: App access
 1. Restrict user consent to verified publishers + low-risk permissions; enable the **admin consent workflow**.
