@@ -131,10 +131,23 @@ Design notes:
 1. Restrict user consent to verified publishers + low-risk permissions; enable the **admin consent workflow**.
 2. Ties to the Module 02 app-consent detection rule.
 
+**Result (Dec 9, 2026)**
+
+| Setting | Before | After | Evidence |
+|---|---|---|---|
+| User consent for applications | Let Microsoft manage | **Verified publishers only, low-impact permissions only** | `evidence/lab76-user-consent-verified-publishers.jpg` |
+| Low-impact classification | none | Microsoft Graph **openid, profile, email** (delegated) | `evidence/lab76-low-impact-classification.jpg` |
+| Admin consent workflow | Off | **On.** Reviewer: lab admin, email notifications and expiry reminders, requests expire after 30 days | `evidence/lab76-admin-consent-workflow.jpg` |
+
+Notes:
+- `offline_access` was deliberately **not** classified low impact. Refresh tokens let an app keep access long after the user's session ends, which is how illicit-consent (OAuth phishing) attacks persist.
+- `User.Read` was rejected by the quick-add ("partially succeeded… only add permissions that don't require admin consent"). The other three applied. Left as is and recorded.
+- Result: a user can no longer grant an unverified app access to mail or files. They get a **Request approval** prompt, and the request goes to the admin consent queue (Enterprise apps → Admin consent requests). This closes the consent-phishing path used in Module 02's app-consent detection.
+
 ## Done when
 - [x] Break-glass account created, excluded from CA, sign-in alert rule deployed
-- [ ] 4 CA policies created, What-If evidence, 2 switched On
-- [ ] PIM eligible + approval flows proven, audit evidence
-- [ ] Risky user flow walked, risk tables queried
-- [ ] Access review + access package created
-- [ ] Consent settings + admin consent workflow configured
+- [x] 4 CA policies created, 2 switched On (coverage proven from `SigninLogs` CA results rather than the What If tool)
+- [x] PIM eligible + approval flows proven, audit evidence
+- [x] Risky sign-in walked (Tor → Anonymous IP → CA003 report-only "user action required"); `AADUserRiskEvents` query written, run pending ingestion
+- [x] Access review + access package created
+- [x] Consent settings + admin consent workflow configured

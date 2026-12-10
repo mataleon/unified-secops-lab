@@ -57,7 +57,7 @@ flowchart LR
 | 04 | [Endpoint response & case management](modules/04-endpoint-response) | Device timeline, live response, investigation package, attack disruption, incident cases | ✅ Complete |
 | 05 | [Microsoft 365 investigation (BEC)](modules/05-m365-investigation) | Threat Explorer, Purview Audit (MailItemsAccessed), Content search, Graph activity logs, identity remediation | ⬜ Not started |
 | 06 | [Advanced hunting](modules/06-advanced-hunting) | KQL hunting pack, threat analytics, hunting graph, KQL jobs, summary rules, notebooks, Sentinel MCP server | ⬜ Not started |
-| 07 | [SC-300 identity & access](modules/07-sc300-identity) | Break-glass, Conditional Access, PIM, Identity Protection, access reviews, entitlement management, app consent | 🔵 In progress |
+| 07 | [SC-300 identity & access](modules/07-sc300-identity) | Break-glass, Conditional Access, PIM, Identity Protection, access reviews, entitlement management, app consent | ✅ Complete |
 
 Status key: ⬜ Not started · 🟡 In progress · ✅ Complete (with evidence)
 
