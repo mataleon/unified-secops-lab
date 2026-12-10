@@ -1,0 +1,32 @@
+// Lab 7.4: Identity Protection telemetry in Sentinel
+
+// 1) Conditional Access outcome per policy per sign-in (also catches admins who are silently excluded)
+SigninLogs
+| where TimeGenerated > ago(1d)
+| mv-expand CAP = ConditionalAccessPolicies
+| where tostring(CAP.displayName) startswith "CA00"
+| project TimeGenerated, UserPrincipalName, AppDisplayName, IPAddress,
+          RiskLevelDuringSignIn, RiskEventTypes_V2,
+          Policy = tostring(CAP.displayName), PolicyResult = tostring(CAP.result), AuthenticationRequirement
+| order by TimeGenerated desc;
+
+// 2) Privileged users whose sign-ins are NOT covered by the admin MFA policy (CA001 = notApplied)
+SigninLogs
+| where TimeGenerated > ago(7d)
+| mv-expand CAP = ConditionalAccessPolicies
+| where tostring(CAP.displayName) == "CA001 - Admins - Require MFA" and tostring(CAP.result) == "notApplied"
+| join kind=inner (IdentityInfo | where AssignedRoles has_any ("Global Administrator", "Security Administrator", "Privileged Role Administrator")
+                   | summarize arg_max(TimeGenerated, AssignedRoles) by AccountUPN) on $left.UserPrincipalName == $right.AccountUPN
+| summarize SignIns = count(), LastSeen = max(TimeGenerated) by UserPrincipalName, tostring(AssignedRoles);
+
+// 3) Risk detections (anonymous IP, unfamiliar sign-in properties, ...)
+AADUserRiskEvents
+| where TimeGenerated > ago(1d)
+| project TimeGenerated, UserPrincipalName, RiskEventType, RiskLevel, DetectionTimingType, IpAddress,
+          Location = tostring(Location.countryOrRegion), RiskState, Source
+| order by TimeGenerated desc;
+
+// 4) Current risky-user state (latest record per user)
+AADRiskyUsers
+| summarize arg_max(TimeGenerated, *) by UserPrincipalName
+| project TimeGenerated, UserPrincipalName, RiskLevel, RiskState, RiskDetail

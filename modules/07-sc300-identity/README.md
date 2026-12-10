@@ -61,6 +61,16 @@ Evidence: `evidence/lab72-ca-policy-names.jpg`, `evidence/lab72-ca-policy-states
 - **Deploy-as-code was blocked by consent, on purpose.** `az rest` against Graph failed (the Azure CLI token has no `Policy.ReadWrite.ConditionalAccess`), and `Connect-MgGraph` needed tenant-wide admin consent for Microsoft Graph Command Line Tools. Rather than grant a broad delegated permission to a first-party tool for one lab, the policies were built in the portal from Microsoft's templates. The JSON in [`conditional-access/`](conditional-access/) is the as-designed version (it uses MFA *authentication strength* for admins and **high**-only risk), kept for a future pipeline with a dedicated app registration.
 - **Template drift to note:** CA003 triggers on medium *and* high sign-in risk (the plan said high only); CA001 uses the "Require MFA" grant rather than an authentication strength.
 
+**Correction found Dec 9 (during Lab 7.4): the admin was still excluded**
+
+A Lab 7.4 KQL check of `SigninLogs.ConditionalAccessPolicies` showed **CA001 = `notApplied`** on the lab admin's own Global Admin sign-ins, all single-factor. Cause: when you save a CA policy that would apply to the signed-in admin, Entra shows a **"Don't lock yourself out!"** guard whose *default* option is **"Exclude current user"**. Saving with the default quietly put the admin back on the exclusion list in **all four** policies, so the Dec 8 "removed" claim was wrong.
+
+Fix (Dec 9, ~7:00 PM): removed the account again and chose **"I understand that my account will be impacted. Proceed anyway."** on CA001–CA003; CA004 was already correct. Each policy was reopened to verify **Excluded: 1 group (CA-Exclude-BreakGlass)**.
+
+Lessons:
+- Check exclusions after saving: the save itself can change them.
+- Verify CA with sign-in data, not the policy screen. Query 2 in [`queries/identity-protection.kql`](queries/identity-protection.kql) flags privileged users whose sign-ins come back `notApplied` for the admin MFA policy. It is a good candidate for a scheduled Sentinel rule.
+
 ## Lab 7.3: Privileged Identity Management (PIM)
 1. Convert `soc.engineer`'s permanent **Security Administrator** (left over from Module 02) into an **eligible** assignment, max 4 h activation, justification + MFA required.
 2. Require **approval** for Global Administrator activation (approver = Leon).
