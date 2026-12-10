@@ -101,10 +101,12 @@ JIT timeline, Dec 9 (PIM resource audit):
 2. Generate a risk detection (for example a sign-in from an anonymizing browser, or an admin-confirmed compromise on a test user) and walk the **Risky users → Confirm compromised / Dismiss** flow.
 3. Hunt: `AADUserRiskEvents`, `AADRiskyUsers` in Sentinel.
 
-**Progress (Dec 9, 2026)**
+**Result (Dec 9, 2026): anonymous-IP risk detected; CA003 would have enforced MFA**
 - Risk logs confirmed flowing to Sentinel (`RiskyUsers`, `UserRiskEvents` enabled in diagnostic setting `sentinel-entra-id`).
 - Attempt 1 (phone browser "VPN"): sign-ins came from the home ISP and T-Mobile IPs. Not anonymous, no detection. CA003/CA004 evaluated as `reportOnlyNotApplied`.
-- Attempt 2 (Tor Browser, ~7:10 PM): soc.reader signed in to My Apps through a Tor circuit with exit node 45.9.168.93 (Hungary). Waiting for the sign-in and the *Anonymous IP address* detection to reach the logs.
+- Attempt 2 (Tor Browser): soc.reader signed in to My Apps over Tor. **Identity Protection flagged the 7:07:41 PM sign-in from 2620:7:6003::143 (a Tor exit, geolocated to Almont, Colorado) as _Anonymous IP address_, state At risk** (, ). A later circuit exited in Hungary (45.9.168.93). Each Tor circuit changes the exit, so the "location" in the logs means nothing for attribution.
+- **Conditional Access outcome for that sign-in** (): CA001/CA002 *Not Applied* (non-admin, modern auth); **CA003 → "Report-only: User action required"**. Had CA003 been On, the Tor sign-in would have been challenged for MFA. CA004 → *Report-only: Not applied* (sign-in risk ≠ user risk).
+- The risky sign-in took about 30 minutes to appear in the Identity Protection report and the sign-in log view. Detection is real time, but reporting lags.
 - Queries: [`queries/identity-protection.kql`](queries/identity-protection.kql)
 
 ## Lab 7.5: Access reviews and entitlement management
