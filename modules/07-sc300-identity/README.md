@@ -68,13 +68,22 @@ Evidence: `evidence/lab72-ca-policy-names.jpg`, `evidence/lab72-ca-policy-states
 4. PIM for **groups**: eligible membership of `SOC-Tier2`.
 
 
-**Progress (Dec 8, 2026): in progress**
+**Progress (Dec 8–9, 2026): core flow complete**
+
+JIT timeline, Dec 9 (PIM resource audit):
+- 6:39:00 PM: soc.engineer requests activation of Security Administrator, justification "lab testing" (`Add member to role requested (PIM activation)`, success)
+- 6:39:36 PM: the time-bound assignment is held: `Add member to role in PIM requested (timebound)`, **Result = failure, ResultReason = PendingRoleAssignmentRequest**. In `AuditLogs` a pending approval appears as a *failure* row. That matters when writing detections: filtering on `Result == "success"` alone hides every request still waiting for approval.
+- 6:43:00 PM: the lab admin approves
+- 6:43:08 PM: the role activates for soc.engineer (4-hour maximum; 1 hour requested)
+
+`AuditLogs` ingestion lagged the PIM portal by several minutes; the approval and activation rows showed in the portal audit first.
+
 
 | Step | Status | Evidence |
 |---|---|---|
 | PIM role settings for **Security Administrator**: activation max 4 h, Azure MFA + justification, **approval required** (approver: lab admin); no permanent eligible (1 year) or permanent active (6 months) assignments; MFA + justification on active assignment | Done | — |
 | soc.engineer: permanent **active** Security Administrator replaced with **eligible** (12/8/2026 to 12/8/2027), done by Leon | Done | `evidence/lab73-soc-engineer-eligible.jpg` |
-| Activation request as soc.engineer, approval by admin, PIM audit trail | **Next** | — |
+| Activation request as soc.engineer, approval by admin, PIM audit trail | Done (Dec 9) | `evidence/lab73-pim-resource-audit.jpg`, `evidence/lab73-kql-pending-request.jpg`, [`queries/pim-activation-trail.kql`](queries/pim-activation-trail.kql) |
 | Approval on Global Administrator activation, PIM for Groups (SOC-Tier2) | To do | — |
 
 ## Lab 7.4: Identity Protection

@@ -1,0 +1,9 @@
+// Lab 7.3: PIM request -> approval -> activation trail for Entra roles
+AuditLogs
+| where TimeGenerated > ago(1d)
+| where LoggedByService == "PIM"
+| extend Actor = coalesce(tostring(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.app.displayName))
+| extend Role = tostring(TargetResources[0].displayName)
+| extend Subject = tostring(TargetResources[2].userPrincipalName)
+| project TimeGenerated, OperationName, Result, Actor, Role, Subject, ResultReason, CorrelationId
+| order by TimeGenerated asc
