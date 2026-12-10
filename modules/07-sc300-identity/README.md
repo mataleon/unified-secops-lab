@@ -25,6 +25,10 @@
 | Detection | Two Sentinel scheduled rules (High, every 10 min, one incident per result), deployed as code via `az rest`: **Break-glass account sign-in** (`SigninLogs` + `AADNonInteractiveUserSignInLogs`, success *or* failure, T1078) and **CA-Exclude-BreakGlass membership changed** (`AuditLogs` add/remove member, T1098). Adding an account to this group silently exempts it from every CA policy, so it gets its own alert. | [`sentinel/`](sentinel/), `evidence/lab71-sentinel-rules-deployed.jpg` |
 | Attack disruption | `Break Glass 01` added under XDR Settings → Automated response → **Identities** so automatic attack disruption can never disable the emergency account | `evidence/lab71-attack-disruption-user-exclusion.jpg` |
 
+**Detections fired (checked Dec 9):** `evidence/lab71-detections-fired.jpg`
+- Incident 9: **SC300-7.1 CA-Exclude-BreakGlass membership changed** (High), from adding bg-admin01 to the group at 5:42 PM. The new rule caught the very change that set it up.
+- Incidents 8 and 10: the Module 02 NRT rule **Privileged Entra role assigned** fired for the bg-admin01 Global Admin assignment (5:37 PM) and for soc.engineer's PIM eligible assignment (6:19 PM, Lab 7.3). Automation rule AR02 assigned both to soc.responder automatically. Detections built in earlier modules covered this module's admin work without changes.
+
 Notes:
 - Entra sign-in and audit logs were already streaming to `law-secops-lab` through diagnostic setting `sentinel-entra-id`, so no connector work was needed.
 - The XDR user-exclusion picker did not find the account by UPN minutes after creation, but did find it by display name.
