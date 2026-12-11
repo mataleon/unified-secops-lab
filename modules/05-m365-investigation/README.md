@@ -56,20 +56,31 @@ Complete [bec-report.md](bec-report.md): timeline, scope (how many mailboxes/mes
 4. **Authentication passing is not trust.** The lure passed SPF, DKIM and DMARC because it came from a real consumer mailbox, which is typical of BEC. Detection has to come from content, the sender's first-contact status and user reports, not from authentication results.
 5. **The pre-attack controls would have helped:** CA003 (risky sign-in → MFA) was Report-only and showed *"User action required"* for the Tor sign-in. Switched On, it would have stopped the session that created the rule.
 
+### Dec 10 follow-up
+| Time (PT) | Event | Source |
+|---|---|---|
+| ~6:45 PM | Unified audit ingestion verified **True** (second "Start recording" click took effect) | `Get-AdminAuditLogConfig` |
+| 6:50 PM | soc.reader **password reset** and account **re-enabled** (lab owner did the reset; verified in Graph: `accountEnabled=true`, `lastPasswordChangeDateTime` 02:50:21Z) | Graph `/users` |
+| 6:56 PM | **Content search** `BEC-Lab5.4-Invoice-Scope`, tenant-wide, query `subject:"invoice"`: **4 items (540.6 KB) in 2 of 12 locations**, all mailboxes, 0 partially indexed | Purview eDiscovery |
+
+6. **Scoping the campaign: one sender, one victim.** The content search found the lure only in 2 mailboxes (the victim, plus the lab owner's own test copy), and 4 items. Soft delete moves mail to Recoverable Items, so the deleted lure is still discoverable. That is good for evidence, and a reminder that it is not a purge (use `New-ComplianceSearchAction -Purge -PurgeType HardDelete` for that).
+7. **Audit search is empty for the attack window.** `Search-UnifiedAuditLog` for soc.reader over 24 h returned 0 records. Expected, since ingestion only became True on Dec 10; this confirms finding 1 instead of contradicting it.
+8. **Graph activity logs: enabled, but no data.** The Entra diagnostic setting sends `MicrosoftGraphActivityLogs` to the workspace, but after ~22 h the table is still empty (SigninLogs in the same workspace had 148 rows). Lab 5.5 correlation could not be done. **Open finding:** verify licensing/rollout of the category, or check the setting's destination.
+
 ### Evidence
-`evidence/lab51-emailevents-phish.jpg`, `evidence/lab51-explorer-soft-delete-submitted.jpg`, `evidence/lab52-account-disabled-sessions-revoked.jpg`, `evidence/lab53-inbox-rule-getinboxrule.jpg`, `evidence/lab53-inbox-rule-removed.jpg`. Scripts: [`Get-BecMailboxState.ps1`](scripts/Get-BecMailboxState.ps1), [`Remove-BecPersistence.ps1`](scripts/Remove-BecPersistence.ps1)
+`evidence/lab51-emailevents-phish.jpg`, `evidence/lab51-explorer-soft-delete-submitted.jpg`, `evidence/lab52-account-disabled-sessions-revoked.jpg`, `evidence/lab53-inbox-rule-getinboxrule.jpg`, `evidence/lab53-inbox-rule-removed.jpg`, `evidence/lab54-content-search-statistics.jpg`. Scripts: [`Get-BecMailboxState.ps1`](scripts/Get-BecMailboxState.ps1), [`Remove-BecPersistence.ps1`](scripts/Remove-BecPersistence.ps1). Full write-up: [`bec-report.md`](bec-report.md)
 
 ### Still open
-- Lab 5.2: password reset for soc.reader (done by Leon) and MFA method review, then re-enable.
-- Lab 5.3: Purview Audit search once ingestion shows `True` (`MailItemsAccessed` from 8:15 PM on).
-- Lab 5.4 Content search; Lab 5.5 Graph activity log correlation (enabled 8:00 PM).
+- MFA method review for soc.reader (optional in this lab: no attacker-registered method expected, since the session never completed MFA).
+- Confirm with the "attacker" mailbox that no forwarded invoice mail arrived (finding 3).
+- Graph activity logs (finding 8).
 - "Submit to Microsoft" was deliberately skipped: the sender is the lab owner's real personal address, and submitting it would add it to block lists.
 
 ## Done when
 - [x] Phish removed with Explorer
 - [x] Inbox rule found (mailbox query) and removed; audit evidence **not available**, logging was off (finding 1)
 - [x] Identity contained (disabled + sessions revoked)
-- [ ] Password reset + MFA review
-- [ ] Content search report
-- [ ] Graph log correlation
-- [ ] bec-report.md written
+- [x] Password reset and re-enable (MFA review optional, see Still open)
+- [x] Content search: 4 items / 2 mailboxes
+- [ ] Graph log correlation: blocked, no data (finding 8)
+- [x] bec-report.md written

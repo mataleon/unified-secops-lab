@@ -55,7 +55,7 @@ flowchart LR
 | 02 | [Detections & automation](modules/02-detections-automation) | Scheduled + NRT rules, XDR custom detections, anomalies, MITRE coverage, automation rules, playbooks | 🟡 Rules as code + 4 incidents + 3 automation rules; write-ups pending |
 | 03 | [Defender for Endpoint hardening](modules/03-mde-hardening) | ASR rules (audit → block), indicators, device groups & automation levels, custom data collection, XDR settings | 🟢 Done (3 documented adaptations) |
 | 04 | [Endpoint response & case management](modules/04-endpoint-response) | Device timeline, live response, investigation package, attack disruption, incident cases | ✅ Complete |
-| 05 | [Microsoft 365 investigation (BEC)](modules/05-m365-investigation) | Threat Explorer, Purview Audit (MailItemsAccessed), Content search, Graph activity logs, identity remediation | 🔵 In progress (attack contained) |
+| 05 | [Microsoft 365 investigation (BEC)](modules/05-m365-investigation) | Threat Explorer, Purview Audit (MailItemsAccessed), Content search, Graph activity logs, identity remediation | ✅ Complete (Graph log correlation open) |
 | 06 | [Advanced hunting](modules/06-advanced-hunting) | KQL hunting pack, threat analytics, hunting graph, KQL jobs, summary rules, notebooks, Sentinel MCP server | ⬜ Not started |
 | 07 | [SC-300 identity & access](modules/07-sc300-identity) | Break-glass, Conditional Access, PIM, Identity Protection, access reviews, entitlement management, app consent | ✅ Complete |
 
